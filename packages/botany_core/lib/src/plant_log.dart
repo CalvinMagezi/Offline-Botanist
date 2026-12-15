@@ -19,6 +19,21 @@ class PlantLog {
 
   Plant? plant(String id) => _plants[id];
 
+  /// Plants matching [query] in their common or scientific name, sorted by
+  /// common name (case-insensitive) then id. An empty or blank query returns
+  /// all logged plants.
+  List<Plant> searchPlants(String query) {
+    final needle = query.trim().toLowerCase();
+    final matches = <Plant>[];
+    for (final plant in _plants.values) {
+      if (_matches(plant, needle)) {
+        matches.add(plant);
+      }
+    }
+    matches.sort(_comparePlants);
+    return matches;
+  }
+
   /// Records a sighting. A sighting of a plant that is not logged is refused,
   /// so the log never holds an orphan.
   void recordSighting(Sighting sighting) {
@@ -64,5 +79,29 @@ class PlantLog {
       log.recordSighting(Sighting.fromJson(sighting as Map<String, dynamic>));
     }
     return log;
+  }
+
+  static bool _matches(Plant plant, String needle) {
+    if (needle.isEmpty) {
+      return true;
+    }
+    if (plant.commonName.toLowerCase().contains(needle)) {
+      return true;
+    }
+    final scientific = plant.scientificName;
+    if (scientific == null) {
+      return false;
+    }
+    return scientific.toLowerCase().contains(needle);
+  }
+
+  static int _comparePlants(Plant a, Plant b) {
+    final aName = a.commonName.toLowerCase();
+    final bName = b.commonName.toLowerCase();
+    final byName = aName.compareTo(bName);
+    if (byName != 0) {
+      return byName;
+    }
+    return a.id.compareTo(b.id);
   }
 }

@@ -105,4 +105,46 @@ void main() {
     );
     expect(log.preparationsOf('nettle'), isEmpty);
   });
+
+  test('searchPlants matches common and scientific names', () {
+    final log = PlantLog()
+      ..addPlant(mint())
+      ..addPlant(
+        Plant(
+          id: 'basil',
+          commonName: 'Sweet Basil',
+          scientificName: 'Ocimum basilicum',
+        ),
+      )
+      ..addPlant(Plant(id: 'ginger', commonName: 'Ginger'));
+
+    expect(log.searchPlants('basil').map((p) => p.id), ['basil']);
+    expect(log.searchPlants('OCIMUM').map((p) => p.id), ['basil']);
+    expect(log.searchPlants('mEnTh').map((p) => p.id), ['mint']);
+    expect(log.searchPlants('ging').map((p) => p.id), ['ginger']);
+    expect(log.searchPlants('nettle'), isEmpty);
+  });
+
+  test('searchPlants trims queries and returns all on empty query', () {
+    final log = PlantLog()
+      ..addPlant(mint())
+      ..addPlant(Plant(id: 'ginger', commonName: 'Ginger'));
+
+    expect(log.searchPlants('  mentha \t ').map((p) => p.id), ['mint']);
+    expect(log.searchPlants('').map((p) => p.id), ['ginger', 'mint']);
+    expect(log.searchPlants('   ').map((p) => p.id), ['ginger', 'mint']);
+    expect(PlantLog().searchPlants(''), isEmpty);
+  });
+
+  test('searchPlants sorts by commonName then id', () {
+    final log = PlantLog()
+      ..addPlant(Plant(id: 'mint-b', commonName: 'Mint'))
+      ..addPlant(Plant(id: 'aloe', commonName: 'aloe'))
+      ..addPlant(Plant(id: 'mint-a', commonName: 'mint'))
+      ..addPlant(Plant(id: 'basil', commonName: 'Basil'));
+
+    final ids = log.searchPlants('').map((p) => p.id);
+    expect(ids, ['aloe', 'basil', 'mint-a', 'mint-b']);
+    expect(log.searchPlants('mint').map((p) => p.id), ['mint-a', 'mint-b']);
+  });
 }
