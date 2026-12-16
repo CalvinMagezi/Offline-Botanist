@@ -37,6 +37,50 @@ void main() {
     expect(log.sightingsOf('mint').map((s) => s.observedAt.month), [6, 1]);
   });
 
+  test('recentSightings returns sightings across all plants newest first', () {
+    expect(PlantLog().recentSightings(), isEmpty);
+
+    final log = PlantLog()
+      ..addPlant(mint())
+      ..addPlant(Plant(id: 'ginger', commonName: 'Ginger'));
+    log
+      ..recordSighting(
+        Sighting(plantId: 'mint', observedAt: DateTime(2026, 1, 1)),
+      )
+      ..recordSighting(
+        Sighting(plantId: 'ginger', observedAt: DateTime(2026, 6, 1)),
+      )
+      ..recordSighting(
+        Sighting(plantId: 'mint', observedAt: DateTime(2026, 3, 1)),
+      );
+
+    final recent = log.recentSightings();
+    expect(recent.map((s) => s.plantId), ['ginger', 'mint', 'mint']);
+    expect(recent.map((s) => s.observedAt.month), [6, 3, 1]);
+  });
+
+  test('recentSightings respects limit and rejects negative values', () {
+    final log = PlantLog()
+      ..addPlant(mint())
+      ..addPlant(Plant(id: 'ginger', commonName: 'Ginger'));
+    log
+      ..recordSighting(
+        Sighting(plantId: 'mint', observedAt: DateTime(2026, 1, 1)),
+      )
+      ..recordSighting(
+        Sighting(plantId: 'ginger', observedAt: DateTime(2026, 6, 1)),
+      )
+      ..recordSighting(
+        Sighting(plantId: 'mint', observedAt: DateTime(2026, 3, 1)),
+      );
+
+    final topTwo = log.recentSightings(limit: 2);
+    expect(topTwo.map((s) => s.observedAt.month), [6, 3]);
+    expect(log.recentSightings(limit: 0), isEmpty);
+    expect(log.recentSightings(limit: 10).length, 3);
+    expect(() => log.recentSightings(limit: -1), throwsArgumentError);
+  });
+
   test('a preparation needs at least one step', () {
     expect(
       () => Preparation(

@@ -33,6 +33,21 @@ class PlantLog {
       _sightings.where((s) => s.plantId == plantId).toList()
         ..sort((a, b) => b.observedAt.compareTo(a.observedAt));
 
+  /// Sightings across all plants, newest first.
+  ///
+  /// When [limit] is given, at most that many sightings are returned.
+  List<Sighting> recentSightings({int? limit}) {
+    if (limit != null && limit < 0) {
+      throw ArgumentError.value(limit, 'limit', 'must not be negative');
+    }
+    final sorted = _sightings.toList()
+      ..sort((a, b) => b.observedAt.compareTo(a.observedAt));
+    if (limit == null || limit >= sorted.length) {
+      return sorted;
+    }
+    return sorted.sublist(0, limit);
+  }
+
   /// Records a preparation. A preparation of a plant that is not logged is
   /// refused, so the log never holds an orphan.
   void recordPreparation(Preparation preparation) {
