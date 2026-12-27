@@ -81,6 +81,35 @@ void main() {
     expect(() => log.recentSightings(limit: -1), throwsArgumentError);
   });
 
+  test('recentSightings returns an empty list when the limit is zero', () {
+    final log = PlantLog()..addPlant(mint());
+    log.recordSighting(
+      Sighting(plantId: 'mint', observedAt: DateTime(2026, 6, 1)),
+    );
+
+    expect(log.recentSightings(limit: 0), isEmpty);
+  });
+
+  test('recentSightings returns all sightings newest first when limit matches total', () {
+    final log = PlantLog()
+      ..addPlant(mint())
+      ..addPlant(Plant(id: 'ginger', commonName: 'Ginger'));
+    log
+      ..recordSighting(
+        Sighting(plantId: 'mint', observedAt: DateTime(2026, 1, 1)),
+      )
+      ..recordSighting(
+        Sighting(plantId: 'ginger', observedAt: DateTime(2026, 6, 1)),
+      )
+      ..recordSighting(
+        Sighting(plantId: 'mint', observedAt: DateTime(2026, 3, 1)),
+      );
+
+    final recent = log.recentSightings(limit: 3);
+    expect(recent.map((s) => s.plantId), ['ginger', 'mint', 'mint']);
+    expect(recent.map((s) => s.observedAt.month), [6, 3, 1]);
+  });
+
   test('a preparation needs at least one step', () {
     expect(
       () => Preparation(
